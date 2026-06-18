@@ -35,3 +35,4 @@ reichlab-analyses/
 | `variogram-flusight-analysis/` | Compares MAE and variogram score on FluSight median point forecasts for the 2025-26 flu season |
 | `cholera/` | Downloads the public African cholera surveillance and outbreak time series from Zheng et al. (Gates Open Research 10:16) and plots weekly series by location |
 | `trajectory-scoring-comparison/` | Demonstrates how marginal WIS misranks five caricature trajectory forecasters (including i.i.d. vs coherent wide hedgers), and recovers correct rankings via joint scores (energy, variogram) and CRPS on derived functionals (peak week, peak intensity, cumulative burden) |
+| `covid19-hub-archive-distfromq-validation/` | Visual spot-check of `distfromq` quantile imputation applied to 190 cluster-validation-failure files in the covid19-forecast-hub-archive; includes 6 hand-picked examples and 192 systematic before/after plots across all affected models |
