@@ -1,0 +1,30 @@
+"hub","pathogen","start","end","ongoing","teams","on_original","start_source","in_hubverse"
+"FluSight","Influenza",2013,2026.45,TRUE,">50",TRUE,"original figure (Vespignani & Samay)",TRUE
+"US COVID-19 Forecast Hub","COVID-19",2020.2,2026.45,TRUE,">100",TRUE,"original figure; continues under US CDC",TRUE
+"US COVID-19 Scenario Modeling Hub","COVID-19",2020.9,2026.45,TRUE,"15",TRUE,"original figure",TRUE
+"European COVID-19 Forecast Hub","COVID-19",2021.1,2024.8,FALSE,"40",TRUE,"original figure; archived non-hubverse format (forecasts to fall 2024), succeeded by RespiCast",FALSE
+"European COVID-19 Scenario Modeling Hub","COVID-19",2022,2023.3,FALSE,"10",TRUE,"original figure",FALSE
+"German & Polish COVID-19 Forecast Hub","COVID-19",2020.2,2021.5,FALSE,"21",TRUE,"original figure",FALSE
+"German COVID-19 Hospitalization Nowcast Hub","COVID-19",2021.6,2022.4,FALSE,"8",TRUE,"original figure",FALSE
+"US Influenza Scenario Modeling Hub","Influenza",2022,2026.45,TRUE,"16",TRUE,"original figure (now Flu Scenario Modeling Hub)",TRUE
+"CDC West Nile Virus Forecasting Challenge","Vector-borne disease",2020,2022.5,FALSE,"25",TRUE,"original figure",FALSE
+"Ebola Synthetic Challenge","Ebola",2015,2016.4,FALSE,"16",TRUE,"original figure",FALSE
+"Open Forecasting Challenge for Dengue","Vector-borne disease",2015,2015.6,FALSE,"16",TRUE,"original figure",FALSE
+"DARPA Chikungunya Challenge","Vector-borne disease",2014.4,2015.4,FALSE,"38",TRUE,"original figure",FALSE
+"Aedes Forecasting Challenge","Vector-borne disease",2019.4,2020.2,FALSE,"20",TRUE,"original figure",FALSE
+"RSV Forecast Hub","RSV",2023.85,2026.45,TRUE,"9",FALSE,"GitHub HopkinsIDD/rsv-forecast-hub created_at",TRUE
+"RSV Scenario Modeling Hub","RSV",2023.75,2026.45,TRUE,"18",FALSE,"GitHub midas-network/rsv-scenario-modeling-hub created_at",TRUE
+"Variant Nowcast Hub","COVID-19",2024,2026.45,TRUE,"11",FALSE,"GitHub reichlab/variant-nowcast-hub created_at",TRUE
+"Flu MetroCast Hub","Influenza",2025.05,2026.45,TRUE,"16",FALSE,"GitHub reichlab/flu-metrocast created_at",TRUE
+"RespiCast Syndromic Indicators","Multi-respiratory",2024.62,2026.45,TRUE,"28",FALSE,"GitHub european-modelling-hubs/RespiCast-SyndromicIndicators created_at",TRUE
+"RespiCompass (ECDC scenarios)","Multi-respiratory",2024.37,2026.45,TRUE,"11",FALSE,"GitHub european-modelling-hubs/RespiCompass created_at",TRUE
+"Hospitalization Forecast Hub (Canada)","Multi-respiratory",2024.78,2026.45,TRUE,"12",FALSE,"GitHub ai4castinghub/hospitalization-forecast created_at",TRUE
+"RVDSS Forecast Hub (Canada)","Multi-respiratory",2024.77,2026.45,TRUE,"15",FALSE,"GitHub ai4castinghub/rvdss-forecast created_at",TRUE
+"GZlab China COVID-19 Forecast Hub","COVID-19",2025.67,2026.45,TRUE,"9",FALSE,"GitHub dailypartita/China-COVID-19-Forecast-Hub created_at",TRUE
+"COVID-19 Scenario Modeling Hub - Research","COVID-19",2024.16,2025.5,FALSE,"7",FALSE,"GitHub midas-network/covid19-smh-research created/pushed",TRUE
+"West Nile Virus Forecasting Hub (California)","Vector-borne disease",2024.21,2026.45,TRUE,"25",FALSE,"GitHub cdphmodeling/wnvca-2024 created_at",TRUE
+"Paraguay Forecast Hub","Influenza",2024.5,2026.45,TRUE,NA,FALSE,"private repo - start approximate",TRUE
+"WHO FluNet Hub","Influenza",2024.5,2026.45,TRUE,NA,FALSE,"private repo - start approximate",TRUE
+"NC DHHS / ACCIDDA Hub","Multi-respiratory",2024.5,2026.45,TRUE,"2",FALSE,"private repo - start approximate",TRUE
+"Australia-Aotearoa Forecasting Hub","Multi-respiratory",2024.5,2026.45,TRUE,NA,FALSE,"private repo - start approximate",TRUE
+"BDBV Modeling Hub","Ebola",2026.37,2026.45,TRUE,"4",FALSE,"added per user; launched 2026-05-15 (May 15)",TRUE
