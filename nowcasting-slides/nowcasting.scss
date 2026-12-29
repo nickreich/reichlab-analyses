@@ -1,0 +1,105 @@
+/*-- scss:defaults --*/
+
+// Deck-specific additions on top of umass-slides.scss. Colours repeat that
+// theme's values so this file can be listed after it.
+$nc-maroon:      #840028;
+$nc-maroon-pale: #f3eaed;
+$nc-gray:        #505759;
+
+/*-- scss:rules --*/
+
+// Reporting triangle on the axial slide: rows are weeks, columns are lags.
+//
+//   <div class="tri"> <div class="tri-lab">lag 0</div> ...
+//     <div class="tri-known"></div> <div class="tri-todo">?</div> ... </div>
+.reveal .tri {
+  display: grid;
+  grid-template-columns: 2.6em repeat(5, 2.2em);
+  gap: 0.22em;
+  font-size: 0.7em;
+  margin: 0.4em 0 0.3em;
+}
+
+.reveal .tri-lab {
+  color: $nc-gray;
+  font-size: 0.8em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.6em;
+}
+
+.reveal .tri-known {
+  background: $nc-maroon;
+  height: 1.6em;
+  border-radius: 2px;
+}
+
+.reveal .tri-todo {
+  border: 2px dashed $nc-maroon;
+  background: $nc-maroon-pale;
+  color: $nc-maroon;
+  font-weight: 700;
+  height: 1.6em;
+  box-sizing: border-box;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// An arrow between cards in a row.
+.reveal .card-arrow {
+  flex: 0 0 auto;
+  align-self: center;
+  color: $nc-maroon;
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+// Plain rows (no zebra striping) for tables wrapped in .no-stripe.
+.reveal .no-stripe table tbody tr:nth-child(even) {
+  background-color: transparent;
+}
+
+// A single table that is the whole point of the slide: larger type, centred.
+.reveal .table-feature table {
+  font-size: 1.05em;
+  margin: 0 auto;
+}
+.reveal .table-feature table tbody tr:nth-child(2) {
+  background-color: $nc-maroon-pale;
+}
+.reveal .v-center-slide .source {
+  text-align: center;
+}
+
+// Section-break slides: full maroon panel, large white title.
+.reveal .slide.section-break > h1 {
+  color: #fff;
+  font-size: 2.4em;
+  line-height: 1.15;
+  margin-top: 2.2em;
+}
+.reveal.has-dark-background .footer,
+.reveal.has-dark-background .footer p,
+.reveal.has-dark-background .slide-number,
+.reveal.has-dark-background .slide-number a {
+  color: rgba(255, 255, 255, 0.75) !important;
+}
+
+// Display equations inside a block: smaller, so two fit with their prose.
+.reveal .eq-block .math.display {
+  display: block;
+  font-size: 0.72em;
+  margin: 0.1em 0;
+}
+.reveal .eq-block p {
+  margin: 0.2em 0;
+}
+
+// Cards stacked in a column instead of a row.
+.reveal .cards.cards-stack {
+  flex-direction: column;
+  gap: 0.45em;
+}
