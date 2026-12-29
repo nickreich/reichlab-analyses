@@ -1,0 +1,468 @@
+---
+title: "Nowcasting in our the UMass forecasting models"
+author: "Nicholas G Reich"
+institute: "Department of Biostatistics & Epidemiology, UMass Amherst"
+date: "2026-12-08"
+# A 5-minute talk. Figures read the small tables in data/, which
+# prep_nowcast_summary.R makes from the forecast-sandbox-2025-2026 nowcast
+# retrospective, and data/axial_nowcast.json, which extract_axial_data.py pulls from
+# the axial_r2 deck (Nevada NHSN releases, revision quantiles, chain-ladder factors).
+# Render from the repo root:
+#   Rscript nowcasting-slides/prep_nowcast_summary.R   # only if scores change
+#   quarto render nowcasting-slides/slides.qmd
+# data/arizona_*.csv come from prep_underreport_example.R (data-revisions
+# analysis in forecast-sandbox-2025-2026/analysis/data-revisions/):
+#   Rscript nowcasting-slides/prep_underreport_example.R
+# Peak-model numbers are typed in from
+# forecast-sandbox-2025-2026/analysis/peak-models/peak-models-methods.qmd.
+# Theme: umass-slides.scss, copied from data-stories/www/slides/, plus
+# nowcasting.scss for this deck's diagram. Format options follow that repo's
+# www/slides/_metadata.yml, without the chalkboard plugin, which cannot be
+# used with a single-file deck.
+format:
+  revealjs:
+    theme: [default, umass-slides.scss, nowcasting.scss]
+    width: 1280
+    height: 720
+    margin: 0.06
+    slide-number: c/t
+    navigation-mode: linear
+    show-slide-number: all
+    center: false
+    hash: true
+    transition: none
+    background-transition: none
+    footer: "Reich Lab &middot; Nowcasting in flu forecasting models"
+    incremental: false
+    fig-align: center
+    fig-dpi: 150
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(dplyr)
+library(readr)
+library(ggplot2)
+library(tidyr)
+library(patchwork)
+
+# knitr runs in this file's directory
+by_horizon <- read_csv("data/nowcast_rel_wis_by_horizon.csv", show_col_types = FALSE)
+# NHSN revision and chain-ladder data from the axial_r2 deck (extract_axial_data.py)
+axial <- jsonlite::fromJSON("data/axial_nowcast.json", simplifyVector = FALSE)
+
+model_labels <- c(
+  gbqr_1src = "GBQR, NHSN only",
+  gbqr_4src = "GBQR, 4 sources",
+  AR6_pooled = "SARIX AR6 pooled",
+  AR2 = "SARIX AR2"
+)
+# Okabe-Ito: GBQR in blues, SARIX in oranges
+model_colors <- c(
+  "GBQR, NHSN only" = "#0072B2", "GBQR, 4 sources" = "#56B4E9",
+  "SARIX AR6 pooled" = "#D55E00", "SARIX AR2" = "#E69F00"
+)
+
+theme_deck <- theme_minimal(base_size = 15) +
+  theme(
+    panel.grid.minor = element_blank(),
+    strip.text = element_text(face = "bold", hjust = 0),
+    legend.position = "top",
+    legend.title = element_blank()
+  )
+```
+
+## Which UMass models nowcast?
+
+:::: {.columns}
+::: {.column width="55%"}
+::: {.block}
+[FluSight]{.block-title}
+
+::: {.table-left .smaller .no-stripe}
+| Model | Targets | Nowcast |
+|:---|:---|:---|
+| **peakGB** | peak week; peak size | **revision draws** |
+| **axial_r2** | weekly hosp; % ED visits; rate change; peak week & size | **chain ladder** |
+| flusion | weekly hosp; % ED visits | none |
+| AR2 | weekly hosp; % ED visits | none |
+| trends_ensemble | weekly hosp | none |
+:::
+:::
+:::
+
+::: {.column width="41%"}
+::: {.block}
+[MetroCast]{.block-title}
+
+::: {.table-left .smaller .no-stripe}
+| Model | Targets | Nowcast |
+|:---|:---|:---|
+| **axial_r2** | flu % ED visits; flu hosp | **chain ladder** |
+| SAR | flu % ED visits | none |
+:::
+:::
+
+::: {.block}
+[RespiCast]{.block-title}
+
+::: {.table-left .smaller .no-stripe}
+| Model | Targets | Nowcast |
+|:---|:---|:---|
+| **axial_r2** | ILI; ARI incidence | **chain ladder** |
+:::
+:::
+:::
+::::
+
+::: {.source}
+Submissions to the FluSight, MetroCast and RespiCast Syndromic Indicators hubs as of 2026-12-02. UMass-alloy (MetroCast) last submitted 2026-05-23.
+:::
+
+::: {.notes}
+Two of our models handle the incomplete latest weeks inside the model: peakGB by simulating revisions, axial by chain-ladder completion. The rest use the data as reported; the retrospective on the next slides asks whether they should.
+:::
+
+# peakGB: revision draws {.section-break background-color="#840028"}
+
+## peakGB: simulate revisions of the latest weeks
+
+:::: {.columns .v-center}
+::: {.column width="42%"}
+::: {.small}
+peakGB doesn't nowcast one number: it builds **200 plausible "final" versions** of each season.
+
+::: {.steps}
+1. **Collect revision vectors.** For each past NHSN release, how much its 10 newest weeks were later revised.
+2. **Resample whole vectors.** A block bootstrap keeps one late batch lifting several weeks together; stratified by count size.
+3. **Apply to this week's release.** 200 draws per location.
+4. **Forecast from each draw, then pool.** Each revised series is a new instance for the model to predict from; average the 200 forecasts.
+:::
+:::
+:::
+
+::: {.column width="56%"}
+```{r peak-resample}
+#| fig-width: 6.4
+#| fig-height: 4.75
+inp <- axial$inputs
+settled <- tibble(week = as.Date(sapply(inp$settled_nv, `[[`, 1)),
+                  settled = sapply(inp$settled_nv, `[[`, 2))
+rel <- bind_rows(lapply(inp$fan, function(f) {
+  if (!length(f$series)) return(NULL)
+  tibble(release = as.Date(f$ref), week = as.Date(sapply(f$series, `[[`, 1)),
+         reported = sapply(f$series, `[[`, 2))
+})) |>
+  left_join(settled, by = "week") |>
+  group_by(release) |>
+  mutate(lag = as.integer((max(week) - week) / 7)) |>
+  ungroup()
+latest <- max(rel$release)
+vec <- rel |>
+  filter(release < latest, lag <= 9) |>
+  mutate(rho = log((settled + 1) / (reported + 1)))
+cur <- rel |> filter(release == latest, week >= max(week) - 7 * 9)
+draws <- vec |>
+  select(release, lag, rho) |>
+  inner_join(cur |> select(week, lag, reported), by = "lag", relationship = "many-to-many") |>
+  mutate(revised = (reported + 1) * exp(rho) - 1)
+# Weeks a short vector doesn't reach are left as reported.
+draws <- cur |> select(week, lag, reported) |>
+  tidyr::crossing(release = unique(vec$release)) |>
+  anti_join(draws, by = c("release", "lag")) |>
+  mutate(revised = reported) |>
+  bind_rows(draws)
+# Both panels share one x axis: position = -lag, so each lag sits above its week.
+xlim_lag <- c(-9.4, 0.4)
+wk_lab <- cur |> arrange(lag) |> pull(week)
+
+p1 <- ggplot(vec, aes(-lag, 100 * (exp(rho) - 1), group = release, color = factor(release))) +
+  geom_hline(yintercept = 0, color = "#505759") +
+  geom_line(linewidth = 1) + geom_point(size = 2) +
+  scale_color_viridis_d(end = 0.85, guide = "none") +
+  scale_x_continuous(breaks = -(0:9), labels = c("newest", 1:9), limits = xlim_lag, expand = c(0, 0)) +
+  labs(x = "weeks before the release's newest week", y = "later revised (%)",
+       title = "1. Revision vectors: Nevada's earlier releases") +
+  theme_deck + theme(plot.title = element_text(size = 14, face = "bold"))
+p2 <- ggplot() +
+  geom_line(data = draws, aes(-lag, revised, group = release, color = factor(release)), linewidth = 0.8, alpha = 0.8) +
+  geom_line(data = cur, aes(-lag, reported), linewidth = 1.4) +
+  geom_point(data = cur, aes(-lag, reported), size = 2) +
+  geom_line(data = cur, aes(-lag, settled), linetype = "dashed", linewidth = 1) +
+  scale_color_viridis_d(end = 0.85, guide = "none") +
+  scale_x_continuous(breaks = -(0:9), labels = ifelse(0:9 %% 2 == 0, format(wk_lab, "%b %d"), ""), limits = xlim_lag, expand = c(0, 0)) +
+  labs(x = NULL, y = "admissions",
+       title = paste0("3. Applied to the ", format(latest, "%b %d"), " release")) +
+  theme_deck + theme(plot.title = element_text(size = 14, face = "bold"))
+p1 / p2
+```
+::: {.source}
+Black: as reported · colored: revised by each vector · dashed: settled. Nevada only; peakGB pools all states.
+:::
+:::
+::::
+
+::: {.notes}
+Methods: peak-models-methods.qmd, "Backfill and the probabilities of past weeks". No parametric revision model: resampling whole historical revision vectors carries the dependence between the weeks of one release for free. Small counts are revised proportionally more, hence the strata. Revisions mostly go up: the median first report rises by about 7%.
+:::
+
+## peakGB: revision draws recover some of the lost skill
+
+::: {.v-center-slide style="margin-top: 2.5em;"}
+::: {.table-feature}
+| Data the model saw | Peak-week log score | 95% coverage, size |
+|:---|---:|---:|
+| Final data | −1.50 | 0.94 |
+| **Provisional + revision draws** | **−1.66** | **0.92** |
+| Provisional, used as is | −1.83 | 0.79 |
+:::
+
+::: {.source}
+Baseline peak model, state ILINet, 2018/19–2019/20 (development data). Higher log score is better.
+:::
+:::
+
+::: {.notes}
+Law of total probability: P(peak week | data) = E[ P(peak week | final series) ], averaged over plausible final seasons. Past weeks get probability only where revisions could change which week is the maximum; peak size can't fall below each draw's revised running maximum; a floor of 1e-4 on every week caps the worst log score near -9.2. Ignoring revisions costs a third of a log-score unit and drops 95% coverage to 79%; the draws recover most of that.
+:::
+
+# Axial: chain ladder {.section-break background-color="#840028"}
+
+## Axial: chain-ladder nowcast of the newest weeks
+
+```{r axial-ladder}
+#| fig-width: 11.5
+#| fig-height: 4.3
+lad <- axial$mechanics
+tri <- bind_rows(lapply(lad$ladder$triangle, function(r) tibble(
+  week = as.Date(r$week), report = seq_along(r$reports),
+  value = sapply(r$reports, function(v) if (is.null(v)) NA_real_ else v)))) |>
+  filter(week >= as.Date("2024-11-16"), !is.na(value)) |>
+  group_by(week) |> mutate(up = value > lag(value, default = Inf)) |> ungroup() |>
+  mutate(rep_lab = factor(c("1st", "2nd", "3rd", "4th", "5th")[report], levels = c("1st", "2nd", "3rd", "4th", "5th")),
+         wk_lab = factor(format(week, "%b %d"), levels = rev(format(sort(unique(week)), "%b %d"))))
+p_tri <- ggplot(tri, aes(rep_lab, wk_lab)) +
+  geom_tile(aes(fill = up), color = "white", linewidth = 1.5) +
+  geom_text(aes(label = value), size = 5) +
+  scale_fill_manual(values = c(`FALSE` = "#f0f0ee", `TRUE` = "#cfe3f1"), guide = "none") +
+  labs(x = "report", y = NULL, title = "1. Reporting triangle") +
+  theme_deck + theme(panel.grid = element_blank(), plot.title = element_text(size = 14, face = "bold"))
+links <- tibble(step = c(sapply(lad$links, function(l) c("1st→2nd", "2nd→3rd", "3rd→4th", "4th→5th")[l$k + 1]), "later"),
+                f = c(sapply(lad$links, `[[`, "est"), lad$tail)) |>
+  mutate(step = factor(step, levels = step))
+p_link <- ggplot(links, aes(step, f - 1)) +
+  geom_col(fill = "#0072B2", width = 0.7) +
+  geom_text(aes(label = sprintf("×%.3f", f)), vjust = -0.4, size = 4) +
+  scale_y_continuous(labels = function(x) sprintf("×%.2f", 1 + x), expand = expansion(mult = c(0, 0.15))) +
+  labs(x = NULL, y = NULL, title = "2. Link factor per report step") +
+  theme_deck + theme(plot.title = element_text(size = 14, face = "bold"), axis.text.x = element_text(size = 10))
+raw <- tail(tri$value[tri$report == 1 & tri$week == max(tri$week)], 1)
+fac <- lad$factors[[1]]
+nv <- inp$nowcast_nv
+newest <- tibble(what = factor(c("1st report", "nowcast", "settled"), levels = c("1st report", "nowcast", "settled")),
+                 v = c(raw, raw * fac, tail(unlist(nv$settled), 1)))
+p_new <- ggplot(newest, aes(what, v, fill = what)) +
+  geom_col(width = 0.65) +
+  geom_text(aes(label = round(v)), vjust = -0.4, size = 4.5) +
+  scale_fill_manual(values = c("#c4c4cc", "#0072B2", "#212721"), guide = "none") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(x = NULL, y = "admissions", title = sprintf("3. Newest week × %.3f", fac)) +
+  theme_deck + theme(plot.title = element_text(size = 14, face = "bold"))
+p_tri + p_link + p_new + plot_layout(widths = c(1.15, 1.15, 0.9))
+```
+
+::: {.small}
+Link factors use each state's last 8 weeks of report-to-report ratios (winsorized), **shrunk toward the all-state mean**; their product scales each recent week up to "settled". Nevada's newest week: 85 → 89, settled at 114.
+:::
+
+::: {.notes}
+From the axial_r2 deck (slide 21). Chain ladder: growth factor per report step, multiplied from a week's current age to final. Shrinkage matters because a single state has only a handful of ratios. First reports run low: in 2024/25 and 2025/26 a median 6–7% low, 1 in 20 runs 35–45% low (axial slide 20).
+:::
+
+## Axial: improvements seen with chain-ladder nowcast
+
+```{r axial-buys}
+#| fig-width: 11.5
+#| fig-height: 4.4
+E <- axial$nowcast_err
+err <- bind_rows(lapply(names(E$by_date), function(sea) tibble(
+  season = sea, ref = as.Date(sapply(E$by_date[[sea]], `[[`, "ref")),
+  `as reported` = sapply(E$by_date[[sea]], `[[`, "raw"),
+  `chain-ladder nowcast` = sapply(E$by_date[[sea]], `[[`, "now")))) |>
+  pivot_longer(c(`as reported`, `chain-ladder nowcast`), names_to = "data", values_to = "err")
+err_lab <- err |> group_by(season, data) |> summarise(m = mean(err), .groups = "drop") |>
+  pivot_wider(names_from = data, values_from = m) |>
+  mutate(lab = sprintf("mean %.3f → %.3f", `as reported`, `chain-ladder nowcast`))
+cols_nc <- c(`as reported` = "#a2aaad", `chain-ladder nowcast` = "#0072B2")
+p_time <- ggplot(err, aes(ref, err, color = data)) +
+  geom_hline(yintercept = 0, color = "#505759") +
+  geom_line(linewidth = 1.1) +
+  geom_text(data = err_lab, aes(x = -Inf, y = Inf, label = lab), inherit.aes = FALSE,
+            hjust = -0.05, vjust = 1.3, size = 3.8, color = "#0072B2") +
+  facet_wrap(~season, nrow = 1, scales = "free_x") +
+  scale_color_manual(values = cols_nc, name = NULL) +
+  scale_x_date(date_labels = "%b", date_breaks = "2 months") +
+  coord_cartesian(ylim = c(0, 0.39)) +
+  labs(x = NULL, y = "mean |log error|", title = "1. Newest-week error at every forecast date") +
+  theme_deck + theme(plot.title = element_text(size = 14, face = "bold"), legend.position = "bottom",
+                     panel.spacing = unit(1.2, "lines"))
+wis <- bind_rows(lapply(names(axial$nowcast_vs_raw), function(sea) tibble(
+  season = sea, what = c("oracle (settled data)", "chain-ladder nowcast"),
+  gain = c(axial$nowcast_vs_raw[[sea]]$oracle, axial$nowcast_vs_raw[[sea]]$n1)))) |>
+  mutate(what = factor(what, levels = c("oracle (settled data)", "chain-ladder nowcast")))
+p_wis <- ggplot(wis, aes(season, gain, fill = what)) +
+  geom_hline(yintercept = 0, color = "#505759") +
+  geom_col(position = position_dodge(0.8), width = 0.75) +
+  geom_text(aes(label = sprintf("%+.1f%%", gain), vjust = ifelse(gain >= 0, -0.4, 1.3)),
+            position = position_dodge(0.8), size = 3.8) +
+  scale_fill_manual(values = c("oracle (settled data)" = "#d5d5dc", "chain-ladder nowcast" = "#0072B2"), name = NULL) +
+  scale_y_continuous(labels = function(x) sprintf("%+g%%", x), expand = expansion(mult = c(0.08, 0.12))) +
+  labs(x = NULL, y = "WIS gain over raw reports", title = "2. Forecast WIS gain") +
+  guides(fill = guide_legend(nrow = 2)) +
+  theme_deck + theme(plot.title = element_text(size = 14, face = "bold"), legend.position = "bottom")
+p_time + p_wis + plot_layout(widths = c(2.4, 1))
+```
+
+::: {.small}
+In 2024/25 and 2025/26 the nowcast cuts newest-week error at almost every date and improves forecast WIS by **8–10%**: about half of what settled data would give. In 2023/24, with little revision, it changes nothing.
+:::
+
+::: {.notes}
+From the axial_r2 deck (slide 22). Error is the mean absolute log difference between the newest week (as reported, or nowcast) and the settled value, across states, at each deadline. Mean signed bias falls from 0.148 to 0.068 log in 2024/25 and from 0.134 to 0.035 in 2025/26. Oracle = forecasting from the settled data. Underestimates in sharp rises like Nevada's are only partly fixed.
+:::
+
+# Other analyses: nowcasting for the weekly models {.section-break background-color="#840028"}
+
+## Why nowcast: Arizona, 28 Dec 2024
+
+```{r arizona}
+#| fig-width: 11.5
+#| fig-height: 4.9
+az <- read_csv("data/arizona_series.csv", show_col_types = FALSE) |>
+  filter(week >= as.Date("2024-11-09"))
+az_fc <- read_csv("data/arizona_forecasts.csv", show_col_types = FALSE) |>
+  mutate(model = factor(c("UMass-flusion" = "flusion", "UMass-gbqr_4src" = "gbqr_4src",
+                          "UMass-WISAR6_fourthroot_adaptive_t" = "WISAR6",
+                          "FluSight-baseline" = "FluSight baseline")[model_id],
+                        levels = c("flusion", "gbqr_4src", "WISAR6", "FluSight baseline")))
+az_ref <- as.Date("2024-12-28")
+az_cols <- c(flusion = "#840028", gbqr_4src = "#56B4E9", WISAR6 = "#E69F00", `FluSight baseline` = "#8a8a94")
+az_lt <- scale_linetype_manual(NULL, values = c(final = "solid", "as published" = "22"))
+az_x <- scale_x_date(limits = as.Date(c("2024-11-06", "2025-01-21")), date_labels = "%b %d", date_breaks = "2 weeks")
+dodge <- position_dodge(width = 4.5)
+newest <- az |> filter(week == as.Date("2024-12-21"))
+p_adm <- ggplot(az, aes(week, admissions)) +
+  geom_vline(xintercept = az_ref, linetype = 3, color = "#505759") +
+  geom_line(aes(linetype = data), color = "#212721", linewidth = 1) +
+  geom_point(data = filter(az, data == "as published"), shape = 21, fill = "white", size = 2.2) +
+  geom_linerange(data = az_fc, aes(target_end_date, ymin = q0.025, ymax = q0.975, color = model),
+                 position = dodge, alpha = 0.5, linewidth = 0.8, inherit.aes = FALSE) +
+  geom_linerange(data = az_fc, aes(target_end_date, ymin = q0.25, ymax = q0.75, color = model),
+                 position = dodge, linewidth = 2.6, inherit.aes = FALSE) +
+  geom_point(data = az_fc, aes(target_end_date, q0.5, color = model), position = dodge,
+             size = 2, inherit.aes = FALSE) +
+  annotate("segment", x = as.Date("2024-12-21"), xend = as.Date("2024-12-21"),
+           y = newest$admissions[newest$data == "as published"] + 40,
+           yend = newest$admissions[newest$data == "final"] - 40,
+           color = "#840028", linewidth = 0.9, arrow = arrow(length = unit(0.12, "inches"), type = "closed")) +
+  annotate("label", x = as.Date("2024-12-21") - 2, y = 1750, label = "438 → 1,534", hjust = 1,
+           color = "#840028", size = 4.4, label.size = 0, fill = "white") +
+  scale_color_manual(NULL, values = az_cols) + az_lt + az_x +
+  scale_y_continuous(labels = scales::comma) +
+  labs(x = NULL, y = "flu admissions", title = "Forecasts made from the 26 Dec release") +
+  theme_deck + theme(plot.title = element_text(size = 14, face = "bold"), legend.position = "right")
+p_rep <- ggplot(az, aes(week, pct_reporting)) +
+  geom_vline(xintercept = az_ref, linetype = 3, color = "#505759") +
+  geom_line(aes(linetype = data), color = "#212721", linewidth = 1) +
+  geom_point(data = filter(az, data == "as published"), shape = 21, fill = "white", size = 2.2) +
+  az_lt + az_x + scale_y_continuous(limits = c(55, 100), breaks = c(60, 80, 100)) +
+  labs(x = NULL, y = "% hospitals\nreporting") +
+  theme_deck + theme(legend.position = "none")
+p_adm / p_rep + plot_layout(heights = c(2.6, 1))
+```
+
+::: {.small}
+Only 67% of hospitals had reported the newest week (usually ~93%), so it read **438**; it settled at **1,534**. flusion and GBQR forecast a decline into the peak; the baseline stayed flat at 438.
+:::
+
+::: {.notes}
+Case study from forecast-sandbox-2025-2026/analysis/data-revisions (data-revisions-eda.qmd, "Arizona, 2024-12-28"); data via prep_underreport_example.R. Dashed = as published on the forecast date, solid = final. Points are medians, thick bars 50% intervals, thin bars 95%. The season peaked a week later (2,846). The routine release was a day late (Thursday 26 Dec, Christmas). The Friday release a day after that corrected the count to 1,506, too late for the forecasts. Only WISAR6 came close to the truth. The hospital-reporting drop is exactly the signal the completeness nowcast uses. WISAR6 is a sandbox AR(6) variant.
+:::
+
+## Weekly models: rescale the newest week
+
+::: {.block .eq-block}
+[Two nowcasts, applied before the model is fit]{.block-title}
+
+**scale:** divide the newest count $y_t$ by its completeness $c_t$
+$$s_t = \frac{y_t}{c_t}, \qquad c_t = \frac{\text{hospitals reporting in week } t}{\text{median hospitals reporting, weeks } t-2 \ldots t-4}$$
+
+**scale × state:** then add a per-location effect $\beta_\ell$ learned from this season's settled weeks
+$$a_t = \exp\big(\log(s_t + 1) + \beta_\ell\big) - 1, \qquad \beta_\ell = \frac{1}{n_\ell + 10} \sum_{w} \log \frac{\text{settled}_w + 1}{s_w + 1}$$
+
+::: {.source}
+$w$: location $\ell$'s $n_\ell$ weeks this season at least 4 weeks old; $s_w$: week $w$'s first report, scaled by its completeness then. Dividing by $n_\ell + 10$ shrinks $\beta_\ell$ toward 0 early in the season.
+:::
+:::
+
+::: {.source}
+**4 base models**: GBQR (NHSN only; 4 sources) and SARIX (AR6 pooled; AR2), each run with no nowcast, scale, and scale × state on the same code. **2025/26 retrospective**: 28 reference dates, data as of each Wednesday release.
+:::
+
+::: {.notes}
+The experiment from idmodels issue 34. Hospital reporting counts and revision histories come from the Delphi Epidata archive, so the nowcast uses only what was known at the time.
+:::
+
+## The nowcast helps h0 and hurts h1–h3
+
+```{r plot-horizon}
+#| fig-width: 11
+#| fig-height: 4.6
+by_horizon |>
+  filter(variant == "scale x state") |>
+  mutate(
+    model = factor(model_labels[base], levels = model_labels),
+    scale = factor(scale, levels = c("count", "log"),
+                   labels = c("WIS on counts", "WIS on log counts"))
+  ) |>
+  ggplot(aes(horizon, rel_wis, color = model)) +
+  annotate("rect", xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = 1,
+           fill = "#f3eaed", alpha = 0.6) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "#505759") +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 2.6) +
+  facet_wrap(~scale) +
+  scale_color_manual(values = model_colors) +
+  scale_x_continuous(breaks = 0:3, labels = c("h0\n(nowcast)", "h1", "h2", "h3")) +
+  labs(x = NULL, y = "relative WIS\n(below 1 = nowcast better)") +
+  theme_deck
+```
+
+::: {.small}
+**Relative WIS = WIS of a model with the nowcast ÷ WIS of the same model without it**, fit to the same data release (scale × state nowcast). Overall on counts: **1.02–1.05**; on log counts SARIX gains a little (**0.96**), GBQR is even (1.01).
+:::
+
+::: {.notes}
+The state correction beats plain scaling everywhere, so only scale × state is shown. At h0 it cuts WIS 5–13%; from h1 on it changes WIS by −1% to +10%, because an adjusted last week feeds into the trend. By date (counts, 4 models pooled): 0.75–0.95 from late November to Christmas, 1.24–1.43 on 3–17 January, and 1.27–1.74 from late February through March, after the peak. Next: apply the nowcast to h0 only, or damp it around the peak.
+:::
+
+## Takeaways
+
+::: {.cards .cards-stack}
+::: {.card}
+[Implemented methods]{.card-title}
+
+- Revision-trajectory scale-ups, used in peak forecasts, adjust last 10 (soon to be 20) weeks.
+- Chain-ladder scale-ups, used in axial model, adjust last 8 weeks.
+:::
+
+::: {.card}
+[Ongoing exploration and analyses]{.card-title}
+
+- Other analyses that tried to incorporate completeness of hospital reporting for NHSN showed inconsistent benefits, not currently implemented in any model. Although it does seem that there are likely some instances of very dramatic and detectable under-reporting that can/should be adjusted for.
+:::
+:::

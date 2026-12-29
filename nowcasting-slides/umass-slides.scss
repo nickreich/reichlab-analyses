@@ -1,0 +1,797 @@
+/*-- scss:defaults --*/
+
+// =====================================================================
+// UMass Amherst theme for PUBHLTH 460 revealjs lecture slides
+// Nicholas G Reich -- Fall 2026
+//
+// Copied from data-stories/www/slides/umass-slides.scss (2026-12-03). The only
+// change: the course's CC BY-NC licence banner on the title slide is removed.
+//
+// Palette is driven by UMass Amherst maroon. Edit the variables in this
+// block to retune the whole deck; the rules below all derive from them.
+// =====================================================================
+
+// Primary and the neutral ramp match biostats530's www/slides/umass-slides.scss,
+// which cites https://www.umass.edu/brand/visual-identity/brand-colors -- keep
+// the two courses in step.
+$umass-maroon:       #840028;  // primary (UMass brand maroon)
+$umass-maroon-dark:  #5c001c;  // darkened for block titles / inline code
+$umass-maroon-light: #ac4a63;  // lightened for borders and hovers
+$umass-maroon-pale:  #f3eaed;  // 6% tint, for block panel backgrounds
+$umass-gold:         #b9892f;  // accent, used sparingly
+$umass-ink:          #212721;  // = biostats530 $umass-black
+$umass-gray:         #505759;  // = biostats530 $umass-medium-gray
+$umass-gray-light:   #a2aaad;  // = biostats530 $umass-light-gray
+$umass-rule:         #e3e1de;  // hairline rules; lighter than the brand ramp
+$umass-paper:        #ffffff;
+
+// ---- fonts ----------------------------------------------------------
+$font-family-sans-serif: "Source Sans Pro", "Helvetica Neue", Helvetica,
+                         Arial, sans-serif !default;
+$font-family-monospace:  "Source Code Pro", "SFMono-Regular", Menlo,
+                         Consolas, monospace !default;
+
+$presentation-font-size-root: 32px;
+$presentation-line-height: 1.35;
+
+$presentation-heading-font: $font-family-sans-serif;
+$presentation-heading-color: $umass-maroon;
+$presentation-heading-font-weight: 600;
+$presentation-h1-font-size: 1.9em;
+$presentation-h2-font-size: 1.35em;
+$presentation-h3-font-size: 1.1em;
+$presentation-h4-font-size: 0.95em;
+$presentation-title-slide-text-align: left;
+
+// ---- body / links ---------------------------------------------------
+$body-bg:    $umass-paper;
+$body-color: $umass-ink;
+$link-color: $umass-maroon;
+$link-color-hover: $umass-maroon-light;
+// Selected text: dark ink on a light gold "highlighter". The old maroon-pale
+// background matched the block panels, and reveal's default selection text is
+// white, so highlighted text vanished.
+$selection-bg:    #f6e2a8;
+$selection-color: $umass-ink;
+
+// ---- code -----------------------------------------------------------
+$code-block-font-size: 0.55em;
+$code-block-bg: #fbfaf9;
+$code-block-border-color: $umass-rule;
+$code-color: $umass-maroon-dark;
+
+/*-- scss:mixins --*/
+
+@mixin panel($accent, $tint) {
+  background-color: $tint;
+  border-left: 4px solid $accent;
+  border-radius: 2px;
+  padding: 0.5em 0.85em;
+  margin: 0.65em 0;
+
+  > *:first-child { margin-top: 0; }
+  > *:last-child  { margin-bottom: 0; }
+}
+
+/*-- scss:rules --*/
+
+// =====================================================================
+// Slide headings
+// =====================================================================
+
+.reveal h2 {
+  border-bottom: 2px solid $umass-rule;
+  padding-bottom: 0.25em;
+  margin-bottom: 0.7em;
+  text-align: left;
+}
+
+// Section-break slides (level-1 headings): full maroon panel
+.reveal .slide.level1 > h1,
+.reveal section.has-light-background h1 {
+  color: $umass-maroon;
+}
+
+#title-slide,
+.reveal .quarto-title-block {
+  text-align: left;
+}
+
+// =====================================================================
+// Title slide
+// =====================================================================
+
+.reveal #title-slide {
+  .title {
+    color: $umass-maroon;
+    font-size: 1.7em;
+    font-weight: 600;
+    line-height: 1.15;
+    margin-bottom: 0.15em;
+  }
+
+  .subtitle {
+    color: $umass-ink;
+    font-size: 0.85em;
+    font-weight: 400;
+    margin-bottom: 1.1em;
+    padding-bottom: 0.9em;
+    border-bottom: 3px solid $umass-maroon;
+  }
+
+  .author,
+  .quarto-title-author-name {
+    color: $umass-ink;
+    font-size: 0.75em;
+    font-weight: 600;
+  }
+
+  .institute,
+  .quarto-title-affiliation,
+  .date {
+    color: $umass-gray;
+    font-size: 0.6em;
+  }
+}
+
+// =====================================================================
+// Beamer-style block environments
+//
+//   ::: {.block}
+//   [Optional block title]{.block-title}
+//
+//   content
+//   :::
+//
+// .block       -> neutral maroon-accented panel (beamer `block`)
+// .alertblock  -> attention panel (beamer `alertblock`)
+// .exampleblock-> worked-example panel
+// =====================================================================
+
+.reveal .block {
+  @include panel($umass-maroon, $umass-maroon-pale);
+}
+
+.reveal .alertblock {
+  @include panel(#9c1023, #fbecef);
+}
+
+.reveal .exampleblock {
+  @include panel($umass-gold, #fbf6ec);
+}
+
+// Block titles are marked up as `[Title]{.block-title}` rather than as a
+// heading: a heading inside a fenced div makes pandoc emit a nested <section>,
+// which reveal.js then treats as a vertical slide stack and hides.
+.reveal .block-title {
+  display: block;
+  font-size: 0.9em;
+  font-weight: 600;
+  margin-bottom: 0.35em;
+  color: $umass-maroon-dark;
+  line-height: 1.25;
+}
+
+.reveal .alertblock .block-title { color: #8a0f20; }
+.reveal .exampleblock .block-title { color: #7d5c18; }
+
+// The span sits in its own paragraph; kill that paragraph's bottom margin so
+// the title hugs the body text.
+.reveal .block > p:has(> .block-title:only-child),
+.reveal .alertblock > p:has(> .block-title:only-child),
+.reveal .exampleblock > p:has(> .block-title:only-child) {
+  margin-bottom: 0.2em;
+}
+
+// A quieter panel for takeaways / rules of thumb
+.reveal .takeaway {
+  @include panel($umass-gray, #f5f5f4);
+  font-style: italic;
+}
+
+// =====================================================================
+// Lists
+// =====================================================================
+
+.reveal ul,
+.reveal ol {
+  margin-left: 1em;
+
+  li { margin-bottom: 0.3em; }
+}
+
+.reveal ul > li::marker {
+  color: $umass-maroon;
+}
+
+.reveal ol > li::marker {
+  color: $umass-maroon;
+  font-weight: 600;
+}
+
+// =====================================================================
+// Code
+// =====================================================================
+
+.reveal pre {
+  box-shadow: none;
+  width: 100%;
+  margin: 0.5em 0;
+}
+
+.reveal pre code {
+  border: 1px solid $code-block-border-color;
+  border-left: 3px solid $umass-maroon-light;
+  border-radius: 2px;
+  padding: 0.5em 0.7em;
+  max-height: 520px;
+}
+
+// Knitr output blocks: visually distinct from the input
+.reveal pre.cell-output-stdout code,
+.reveal .cell-output pre code {
+  background-color: #f4f4f3;
+  border-left: 3px solid $umass-gray;
+  color: #33383a;
+}
+
+.reveal code {
+  color: $umass-maroon-dark;
+}
+
+.reveal p code,
+.reveal li code {
+  background-color: #f4f2f1;
+  padding: 0.05em 0.25em;
+  border-radius: 2px;
+  font-size: 0.92em;
+}
+
+// =====================================================================
+// Figures
+// =====================================================================
+
+.reveal .slide figure,
+.reveal .slide p > img {
+  margin: 0.4em auto;
+}
+
+.reveal figcaption {
+  font-size: 0.5em;
+  color: $umass-gray;
+  text-align: center;
+}
+
+.reveal img {
+  border: none;
+  box-shadow: none;
+  background: none;
+}
+
+// =====================================================================
+// Tables
+// =====================================================================
+
+.reveal table {
+  font-size: 0.75em;
+  border-collapse: collapse;
+  margin: 0.6em auto;
+
+  th {
+    background-color: $umass-maroon;
+    color: #fff;
+    font-weight: 600;
+    border: none;
+    padding: 0.35em 0.7em;
+  }
+
+  td {
+    border-top: 1px solid $umass-rule;
+    padding: 0.3em 0.7em;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #faf8f8;
+  }
+}
+
+// Tables centre themselves by default, which is right when the table is the
+// whole slide. Inside a block, next to left-aligned prose that refers to it,
+// the centring leaves a gap that reads as a layout bug -- wrap the table in
+// `::: {.table-left}` there.
+.reveal .table-left table { margin-left: 0; }
+
+// =====================================================================
+// Text-size and emphasis helpers (stand-ins for LaTeX size macros)
+// =====================================================================
+
+.reveal .large    { font-size: 1.35em; }
+.reveal .huge     { font-size: 1.8em;  }
+.reveal .small    { font-size: 0.8em;  }
+.reveal .smaller  { font-size: 0.7em;  }
+.reveal .tiny     { font-size: 0.55em; color: $umass-gray; }
+
+// Source / credit line at the foot of a slide
+.reveal .source {
+  font-size: 0.45em;
+  color: $umass-gray;
+  margin-top: 0.6em;
+
+  a { color: $umass-gray; text-decoration: underline; }
+}
+
+.reveal .maroon { color: $umass-maroon; }
+.reveal .accent { color: $umass-gold; }
+
+// Vertical breathing room, replacing \vspace on discussion slides that
+// are meant to be filled in live.
+.reveal .gap-sm { display: block; height: 0.8em; }
+.reveal .gap    { display: block; height: 2em; }
+.reveal .gap-lg { display: block; height: 4em; }
+
+// =====================================================================
+// Centered / image-only slides
+// =====================================================================
+
+.reveal .slide.center-slide {
+  text-align: center;
+
+  h2 { text-align: center; border-bottom: none; }
+}
+
+// =====================================================================
+// Black-box flow diagram: x -> nature -> y
+// =====================================================================
+//
+// Built from divs rather than shipped as an image so it inherits the deck's
+// fonts and palette, stays legible at any projector size, and can be edited in
+// the .qmd without regenerating an asset. Reads left to right, which the
+// screenshot it replaces did not.
+//
+//   <div class="bb-flow"> <div class="bb-var">...</div>
+//     <div class="bb-arrow"></div> <div class="bb-box">nature</div> ... </div>
+//
+// Modifiers: .bb-box--fill tints the box, .bb-var--mark rings a variable.
+
+.reveal .bb-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 0.9em 0 0.6em;
+  color: $umass-ink;
+}
+
+.reveal .bb-var {
+  flex: 1 1 0;
+  text-align: center;
+  min-width: 0;
+}
+
+.reveal .bb-sym {
+  font-size: 1.9em;
+  font-weight: 700;
+
+  // Every symbol reserves the ring's footprint whether or not it is painted, so
+  // the three slides in the build sequence stay registered. Setting these only
+  // on .bb-var--mark made the marked slide taller, and the whole diagram shifted
+  // down on the third slide.
+  display: inline-block;
+  width: 1.6em;
+  line-height: 1.6em;
+  border-radius: 50%;
+}
+
+.reveal .bb-lab {
+  font-size: 0.62em;
+  color: $umass-gray;
+  margin-top: 0.35em;
+}
+
+.reveal .bb-eg {
+  font-size: 0.52em;
+  color: $umass-maroon;
+  margin-top: 0.5em;
+  line-height: 1.35;
+}
+
+// A shaft with a solid head, rather than a glyph, so the arrow scales with the
+// slide and matches the box's stroke weight.
+.reveal .bb-arrow {
+  flex: 0 0 auto;
+  position: relative;
+  width: 2.6em;
+  height: 0;
+  border-top: 3px solid $umass-ink;
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-left: 14px solid $umass-ink;
+    border-top: 9px solid transparent;
+    border-bottom: 9px solid transparent;
+  }
+}
+
+.reveal .bb-box {
+  flex: 0 0 auto;
+  border: 3px solid $umass-ink;
+  padding: 0.6em 1.4em;
+  font-size: 1.35em;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.reveal .bb-box--fill { background: $umass-maroon-pale; }
+
+// Paint only -- the geometry is already reserved on .bb-sym above.
+.reveal .bb-var--mark .bb-sym {
+  background: $umass-maroon-pale;
+  color: $umass-maroon-dark;
+}
+
+// =====================================================================
+// Chrome: footer, slide numbers, progress bar
+// =====================================================================
+
+.reveal .footer {
+  color: $umass-gray;
+  font-size: 0.42em;
+}
+
+.reveal .slide-number {
+  background-color: transparent;
+  color: $umass-gray;
+  font-size: 0.5em;
+}
+
+.reveal .progress {
+  color: $umass-maroon;
+  height: 4px;
+}
+
+// A thin maroon rule along the top of every content slide, echoing the
+// UMass brand bar.
+.reveal .slide-background:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(
+    to right,
+    $umass-maroon 0%,
+    $umass-maroon 70%,
+    $umass-gold 70%,
+    $umass-gold 100%
+  );
+}
+
+// =====================================================================
+// Columns
+// =====================================================================
+
+// Quarto's revealjs theme replaces flex columns with
+// `div.column { display: inline-block }`. Inline-blocks are separated by the
+// whitespace text node between them in the HTML, so column widths summing to
+// 100% overflow the line and the second column wraps underneath. Keep the
+// widths at 48% + 48%, not 50/50 or 52/48.
+.reveal .columns {
+  align-items: flex-start;
+}
+
+.reveal .column {
+  padding-right: 0.6em;
+
+  &:last-child { padding-right: 0; }
+}
+
+// Opt-in vertical centring for a text column set against a tall figure:
+//
+//   :::: {.columns .v-center}
+//
+// Because the columns are inline-blocks (see above), the lever is
+// `vertical-align` on the children, not `align-items` on the container -- the
+// flex property is inert here. Images carry `vertical-align: bottom` from the
+// theme's reset, so the figure column needs the override too or the pair centres
+// against the wrong baseline.
+.reveal .columns.v-center > .column {
+  vertical-align: middle;
+
+  img { vertical-align: middle; }
+}
+
+// =====================================================================
+// Annotation controls (chalkboard plugin)
+//
+// The plugin injects two buttons bottom-left, after the menu button:
+//   easel  -> full-screen whiteboard  (key: b)
+//   brush  -> draw over the slide     (key: c)
+// =====================================================================
+
+.reveal .slide-chalkboard-buttons {
+  z-index: 30;
+
+  span {
+    color: $umass-maroon;
+    font-size: 1.6rem;
+    padding: 0 0.28em;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      opacity: 1;
+      color: $umass-maroon-dark;
+    }
+  }
+}
+
+.reveal .slide-menu-button {
+  z-index: 30;
+
+  a { color: $umass-maroon; opacity: 0.55; }
+  a:hover { opacity: 1; }
+}
+
+// The plugin's colour palette floats over the slide while annotating.
+// Keep it clear of the heading and give it the deck's rounded, quiet look.
+#chalkboard .palette,
+.reveal .palette {
+  border-radius: 4px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+}
+
+// The plugin anchors its colour palette vertically centred on the left edge
+// (`left: -10px; top: 50%`), where it sits on top of slide content. Lay it out
+// as a horizontal strip along the bottom instead, beside the brush button, so
+// it stays clear of the slide.
+.reveal div.palette {
+  top: auto;
+  bottom: 0;
+  // Clear of the menu (right edge 43px) and the easel/brush buttons
+  // (right edge 143px), measured in the rendered deck.
+  left: 168px;
+  transform: none;
+  padding: 2px 8px 2px 6px;
+  border-radius: 4px;
+
+  > ul {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  > ul > li {
+    display: inline-block;
+    margin: 0 1px;
+  }
+}
+
+
+// =====================================================================
+// Footer clearance
+//
+// Quarto's footer, slide number and annotation buttons occupy y = 692-733
+// in slide coordinates, but reveal's auto-stretch sizes content against the
+// full 720px slide height. Reserving that band at the bottom of every slide
+// keeps stretched figures and trailing `.source` credit lines clear of it.
+// =====================================================================
+
+.reveal .slides > section,
+.reveal .slides > section > section {
+  padding-bottom: 34px;
+  box-sizing: border-box;
+}
+
+// =====================================================================
+// Cards, chips, big numbers, photos (first used in lecture 9)
+// =====================================================================
+//
+//   ::: {.cards}
+//   ::: {.card}
+//   [Title]{.card-title}
+//   body
+//   :::
+//   :::
+//
+// A row of equal-width panels with a coloured top edge. Set the edge per card
+// with `style="--card-accent: #0072B2"`; it defaults to maroon. The drug colours
+// used in lecture 9 are the Okabe-Ito ones its figures use, so a chip or card
+// matches its line on the plot.
+
+.reveal .cards {
+  display: flex;
+  gap: 0.6em;
+  margin: 0.6em 0;
+  align-items: stretch;
+}
+
+.reveal .cards.cards-wrap {
+  flex-wrap: wrap;
+
+  > .card { flex: 1 1 40%; }
+}
+
+.reveal .card {
+  --card-accent: #{$umass-maroon};
+  flex: 1 1 0;
+  min-width: 0;
+  background: #faf8f8;
+  border-top: 5px solid var(--card-accent);
+  border-radius: 3px;
+  padding: 0.45em 0.7em 0.55em;
+  font-size: 0.72em;
+  line-height: 1.3;
+
+  > *:first-child { margin-top: 0; }
+  > *:last-child  { margin-bottom: 0; }
+  ul { margin-left: 0.9em; }
+  li { margin-bottom: 0.15em; }
+}
+
+.reveal .card-title {
+  display: block;
+  font-weight: 700;
+  font-size: 1.12em;
+  color: var(--card-accent);
+  margin-bottom: 0.25em;
+}
+
+// Photo cropped to a fixed height at the top of a card.
+.reveal .card img.card-photo {
+  display: block;
+  width: 100%;
+  height: 5.2em;
+  object-fit: cover;
+  margin: 0 0 0.4em;
+  border-radius: 2px;
+}
+
+// Inline pill for a code or category: [T40.4]{.chip style="--chip: #D55E00"}
+.reveal .chip {
+  --chip: #{$umass-maroon};
+  display: inline-block;
+  background: var(--chip);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85em;
+  padding: 0.02em 0.45em;
+  border-radius: 1em;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+// One large figure with a small label underneath.
+.reveal .big-number {
+  font-size: 2.6em;
+  font-weight: 700;
+  color: $umass-maroon;
+  line-height: 1;
+}
+
+.reveal .big-number-label {
+  display: block;
+  font-size: 0.85em;
+  color: $umass-gray;
+  margin-top: 0.2em;
+}
+
+// A large question in a maroon band, for a slide built around one question.
+.reveal .question-banner {
+  background: $umass-maroon;
+  color: #fff;
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 0.55em 0.9em;
+  border-radius: 4px;
+  margin: 0.3em 0 0.7em;
+}
+
+// Numbered circles for a short sequence: put `.steps` on an ordered list.
+.reveal ol.steps,
+.reveal .steps ol {
+  list-style: none;
+  counter-reset: step;
+  margin-left: 0;
+
+  > li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 2em;
+    margin-bottom: 0.55em;
+
+    &::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0.05em;
+      width: 1.45em;
+      height: 1.45em;
+      border-radius: 50%;
+      background: $umass-maroon;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9em;
+      text-align: center;
+      line-height: 1.45em;
+    }
+  }
+}
+
+// A photo with a thin frame, and its credit line underneath.
+.reveal img.photo {
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.reveal .photo-credit {
+  font-size: 0.4em;
+  color: $umass-gray;
+  text-align: center;
+  margin-top: 0.2em;
+  line-height: 1.3;
+
+  a { color: $umass-gray; }
+}
+
+// Photos stacked in one column: same width, cropped to the same height.
+.reveal img.photo-stack {
+  width: 100%;
+  height: 5.4em;
+  object-fit: cover;
+  margin: 0;
+}
+
+// Folded figure code (`#| code-fold: true`). The "Show the code" toggle is a
+// small grey link, and the opened code floats over the figure in a scrollable
+// box, so expanding it never pushes the figure off the slide.
+.reveal details.code-fold {
+  position: relative;
+  margin: 0 0 0.2em 0;
+
+  > summary {
+    font-size: 0.5em;
+    color: $umass-gray;
+    cursor: pointer;
+  }
+
+  &[open] > div.sourceCode {
+    position: absolute;
+    top: 1.6em;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    max-height: 470px;
+    overflow-y: auto;
+    margin: 0;
+    background: #fafafa;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  }
+}
+
+// A raw data file shown in full on a slide (Lecture 12, Step 1): a fixed-height
+// box that scrolls both ways, so the whole file is there without shrinking the
+// slide. Use with the chunk option `class-output: file-view`.
+.reveal pre.file-view code,
+.reveal .file-view pre code {
+  max-height: 340px;
+  overflow: auto;
+  white-space: pre;
+  font-size: 0.75em;
+  line-height: 1.35;
+}
+
+// A long code chunk that should scroll inside a shorter box instead of running
+// into the footer (Lecture 12, Steps 5 and 6). Chunk option:
+// `class-source: code-scroll`.
+.reveal pre.code-scroll code,
+.reveal .code-scroll pre code {
+  max-height: 440px;
+  overflow-y: auto;
+}

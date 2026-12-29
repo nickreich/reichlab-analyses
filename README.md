@@ -35,3 +35,4 @@ reichlab-analyses/
 | `variogram-flusight-analysis/` | Compares MAE and variogram score on FluSight median point forecasts for the 2025-26 flu season |
 | `cholera/` | Downloads the public African cholera surveillance and outbreak time series from Zheng et al. (Gates Open Research 10:16) and plots weekly series by location |
 | `trajectory-scoring-comparison/` | Demonstrates how marginal WIS misranks five caricature trajectory forecasters (including i.i.d. vs coherent wide hedgers), and recovers correct rankings via joint scores (energy, variogram) and CRPS on derived functionals (peak week, peak intensity, cumulative burden) |
+| `nowcasting-slides/` | 5-minute talk on how UMass flu models handle the latest, incomplete weeks of data: which hub models nowcast, peakGB revision draws, the 2025/26 completeness-nowcast retrospective, chain ladder in axial |
